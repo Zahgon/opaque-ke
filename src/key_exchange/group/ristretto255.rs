@@ -1,12 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
-
-//! Key Exchange group implementation for ristretto255
 
 pub use curve25519_dalek;
 use curve25519_dalek::constants::RISTRETTO_BASEPOINT_POINT;
@@ -26,9 +17,6 @@ use crate::errors::{InternalError, ProtocolError};
 use crate::key_exchange::shared::DiffieHellman;
 use crate::serialization::SliceExt;
 
-/// Implementation for Ristretto255.
-// This is necessary because Rust lacks specialization, otherwise we could
-// implement `KeGroup` for `voprf::Ristretto255`.
 pub struct Ristretto255;
 
 impl Group for Ristretto255 {
@@ -37,56 +25,25 @@ impl Group for Ristretto255 {
     type Sk = NonZeroScalar;
     type SkLen = U32;
 
-    fn serialize_pk(pk: &Self::Pk) -> GenericArray<u8, Self::PkLen> {
-        pk.0.compress().to_bytes().into()
-    }
+    fn serialize_pk(pk: &Self::Pk) -> GenericArray<u8, Self::PkLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_pk(bytes: &mut &[u8]) -> Result<Self::Pk, ProtocolError> {
-        CompressedRistretto(bytes.take_array("public key")?.into())
-            .decompress()
-            .ok_or(ProtocolError::SerializationError)
-            .and_then(NonIdentity::from_point)
-    }
+    fn deserialize_take_pk(bytes: &mut &[u8]) -> Result<Self::Pk, ProtocolError> { panic!("STUB: not implemented") }
 
-    fn random_sk<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Sk {
-        loop {
-            let scalar = Scalar::random(rng);
+    fn random_sk<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Sk { panic!("STUB: not implemented") }
 
-            if scalar != Scalar::ZERO {
-                break NonZeroScalar(scalar);
-            }
-        }
-    }
+    fn derive_scalar(seed: GenericArray<u8, Self::SkLen>) -> Result<Self::Sk, InternalError> { panic!("STUB: not implemented") }
 
-    fn derive_scalar(seed: GenericArray<u8, Self::SkLen>) -> Result<Self::Sk, InternalError> {
-        voprf::derive_key::<Self>(&seed, &STR_OPAQUE_DERIVE_AUTH_KEY_PAIR, Mode::Oprf)
-            .map(NonZeroScalar)
-            .map_err(InternalError::from)
-    }
+    fn public_key(sk: &Self::Sk) -> Self::Pk { panic!("STUB: not implemented") }
 
-    fn public_key(sk: &Self::Sk) -> Self::Pk {
-        NonIdentity(RISTRETTO_BASEPOINT_POINT * sk.0)
-    }
+    fn serialize_sk(sk: &Self::Sk) -> GenericArray<u8, Self::SkLen> { panic!("STUB: not implemented") }
 
-    fn serialize_sk(sk: &Self::Sk) -> GenericArray<u8, Self::SkLen> {
-        sk.0.to_bytes().into()
-    }
-
-    fn deserialize_take_sk(bytes: &mut &[u8]) -> Result<Self::Sk, ProtocolError> {
-        Scalar::from_canonical_bytes(bytes.take_array("secret key")?.into())
-            .into_option()
-            .ok_or(ProtocolError::SerializationError)
-            .and_then(NonZeroScalar::from_scalar)
-    }
+    fn deserialize_take_sk(bytes: &mut &[u8]) -> Result<Self::Sk, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 impl DiffieHellman<Ristretto255> for NonZeroScalar {
-    fn diffie_hellman(&self, pk: &NonIdentity) -> GenericArray<u8, U32> {
-        Ristretto255::serialize_pk(&NonIdentity(pk.0 * self.0))
-    }
+    fn diffie_hellman(&self, pk: &NonIdentity) -> GenericArray<u8, U32> { panic!("STUB: not implemented") }
 }
 
-/// Non-identity point wrapper for [`RistrettoPoint`].
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct NonIdentity(
@@ -94,30 +51,15 @@ pub struct NonIdentity(
 );
 
 impl NonIdentity {
-    fn from_point(point: RistrettoPoint) -> Result<Self, ProtocolError> {
-        if point.is_identity() {
-            Err(ProtocolError::SerializationError)
-        } else {
-            Ok(NonIdentity(point))
-        }
-    }
+    fn from_point(point: RistrettoPoint) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 #[cfg(feature = "serde")]
 fn serde_deserialize_pk<'de, D>(deserializer: D) -> Result<RistrettoPoint, D::Error>
 where
     D: serde::Deserializer<'de>,
-{
-    use serde::de::{Deserialize, Error};
+{ panic!("STUB: not implemented") }
 
-    let point = RistrettoPoint::deserialize(deserializer)?;
-
-    NonIdentity::from_point(point)
-        .map(|point| point.0)
-        .map_err(Error::custom)
-}
-
-/// Non-zero scalar wrapper for [`Scalar`]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[derive(Clone, Debug, Eq, Hash, PartialEq, ZeroizeOnDrop)]
 pub struct NonZeroScalar(
@@ -125,28 +67,14 @@ pub struct NonZeroScalar(
 );
 
 impl NonZeroScalar {
-    fn from_scalar(scalar: Scalar) -> Result<Self, ProtocolError> {
-        if scalar == Scalar::ZERO {
-            Err(ProtocolError::SerializationError)
-        } else {
-            Ok(Self(scalar))
-        }
-    }
+    fn from_scalar(scalar: Scalar) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 #[cfg(feature = "serde")]
 fn serde_deserialize_sk<'de, D>(deserializer: D) -> Result<Scalar, D::Error>
 where
     D: serde::Deserializer<'de>,
-{
-    use serde::de::{Deserialize, Error};
-
-    let scalar = Scalar::deserialize(deserializer)?;
-
-    NonZeroScalar::from_scalar(scalar)
-        .map(|scalar| scalar.0)
-        .map_err(Error::custom)
-}
+{ panic!("STUB: not implemented") }
 
 impl voprf::CipherSuite for Ristretto255 {
     const ID: &'static str = voprf::Ristretto255::ID;
@@ -172,9 +100,7 @@ impl voprf::Group for Ristretto255 {
     where
         H: BlockSizeUser + Default + FixedOutput + HashMarker,
         H::OutputSize: IsLess<U256> + IsLessOrEqual<H::BlockSize>,
-    {
-        <voprf::Ristretto255 as voprf::Group>::hash_to_curve::<H>(input, dst)
-    }
+    { panic!("STUB: not implemented") }
 
     fn hash_to_scalar<H>(
         input: &[&[u8]],
@@ -183,43 +109,23 @@ impl voprf::Group for Ristretto255 {
     where
         H: BlockSizeUser + Default + FixedOutput + HashMarker,
         H::OutputSize: IsLess<U256> + IsLessOrEqual<H::BlockSize>,
-    {
-        <voprf::Ristretto255 as voprf::Group>::hash_to_scalar::<H>(input, dst)
-    }
+    { panic!("STUB: not implemented") }
 
-    fn base_elem() -> Self::Elem {
-        <voprf::Ristretto255 as voprf::Group>::base_elem()
-    }
+    fn base_elem() -> Self::Elem { panic!("STUB: not implemented") }
 
-    fn identity_elem() -> Self::Elem {
-        <voprf::Ristretto255 as voprf::Group>::identity_elem()
-    }
+    fn identity_elem() -> Self::Elem { panic!("STUB: not implemented") }
 
-    fn serialize_elem(elem: Self::Elem) -> GenericArray<u8, Self::ElemLen> {
-        <voprf::Ristretto255 as voprf::Group>::serialize_elem(elem)
-    }
+    fn serialize_elem(elem: Self::Elem) -> GenericArray<u8, Self::ElemLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_elem(element_bits: &[u8]) -> voprf::Result<Self::Elem> {
-        <voprf::Ristretto255 as voprf::Group>::deserialize_elem(element_bits)
-    }
+    fn deserialize_elem(element_bits: &[u8]) -> voprf::Result<Self::Elem> { panic!("STUB: not implemented") }
 
-    fn random_scalar<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Scalar {
-        <voprf::Ristretto255 as voprf::Group>::random_scalar(rng)
-    }
+    fn random_scalar<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Scalar { panic!("STUB: not implemented") }
 
-    fn invert_scalar(scalar: Self::Scalar) -> Self::Scalar {
-        <voprf::Ristretto255 as voprf::Group>::invert_scalar(scalar)
-    }
+    fn invert_scalar(scalar: Self::Scalar) -> Self::Scalar { panic!("STUB: not implemented") }
 
-    fn is_zero_scalar(scalar: Self::Scalar) -> subtle::Choice {
-        <voprf::Ristretto255 as voprf::Group>::is_zero_scalar(scalar)
-    }
+    fn is_zero_scalar(scalar: Self::Scalar) -> subtle::Choice { panic!("STUB: not implemented") }
 
-    fn serialize_scalar(scalar: Self::Scalar) -> GenericArray<u8, Self::ScalarLen> {
-        <voprf::Ristretto255 as voprf::Group>::serialize_scalar(scalar)
-    }
+    fn serialize_scalar(scalar: Self::Scalar) -> GenericArray<u8, Self::ScalarLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_scalar(scalar_bits: &[u8]) -> voprf::Result<Self::Scalar> {
-        <voprf::Ristretto255 as voprf::Group>::deserialize_scalar(scalar_bits)
-    }
+    fn deserialize_scalar(scalar_bits: &[u8]) -> voprf::Result<Self::Scalar> { panic!("STUB: not implemented") }
 }

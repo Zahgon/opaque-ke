@@ -1,10 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
 
 use core::ops::Add;
 
@@ -28,22 +21,6 @@ use crate::key_exchange::{
 use crate::opaque::MaskedResponseLen;
 use crate::serialization::{SliceExt, UpdateExt};
 
-/// This holds the message to be signed and the message to be verified.
-///
-/// If your signature protocol requires pre-hashes, you can call [`hash()`].
-///
-/// If you require the actual message, call [`sign_message()`]. To get the
-/// message to verify, call [`to_cached()`] to create a [`CachedMessage`] and
-/// save it in [`SignatureProtocol::VerifyState`], which you can then use in
-/// [`SignatureProtocol::verify()`] with [`MessageBuilder`] to create
-/// [`VerifyMessage`].
-///
-/// [`hash()`]: super::Message::hash
-/// [`sign_message()`]: super::Message::sign_message
-/// [`to_cached()`]: super::Message::to_cached
-/// [`SignatureProtocol::sign()`]: super::SignatureProtocol::sign
-/// [`SignatureProtocol::verify()`]: super::SignatureProtocol::verify
-/// [`SignatureProtocol::VerifyState`]: super::SignatureProtocol::VerifyState
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
@@ -57,9 +34,6 @@ pub struct Message<'a, CS: CipherSuite, KE: Group> {
     pub(super) cache: CachedMessage<CS, KE>,
 }
 
-/// This holds the message to be verified.
-///
-/// Create it by using [`MessageBuilder::build()`] with [`CachedMessage`].
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
@@ -73,10 +47,6 @@ pub struct VerifyMessage<'a, CS: CipherSuite, KE: Group> {
     pub(super) cache: CachedMessage<CS, KE>,
 }
 
-/// Used to build [`VerifyMessage`]. It is only available in
-/// [`SignatureProtocol::verify()`].
-///
-/// [`SignatureProtocol::verify()`]: super::SignatureProtocol::verify
 #[derive_where(Debug, Eq, Hash, PartialEq, ZeroizeOnDrop)]
 pub struct MessageBuilder<'a, CS: CipherSuite> {
     pub(super) role: Role,
@@ -84,14 +54,6 @@ pub struct MessageBuilder<'a, CS: CipherSuite> {
     pub(super) identifier: SerializedIdentifier<'a, KeGroup<CS>>,
 }
 
-/// Created by [`Message::to_cached()`]. This is used to save the message to be
-/// verified in [`SignatureProtocol::VerifyState`].
-///
-/// Use [`MessageBuilder::build()`] to create [`VerifyMessage`] in
-/// [`SignatureProtocol::verify()`].
-///
-/// [`SignatureProtocol::verify()`]: super::SignatureProtocol::verify
-/// [`SignatureProtocol::VerifyState`]: super::SignatureProtocol::VerifyState
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
@@ -108,21 +70,12 @@ pub struct CachedMessage<CS: CipherSuite, KE: Group> {
 }
 
 impl<CS: CipherSuite, KE: Group> Message<'_, CS, KE> {
-    /// Returns the message to be signed.
+    
     pub fn sign_message(&self) -> impl Clone + Iterator<Item = &[u8]> {
         self.context.iter().chain(self.post_message(Stage::Sign))
     }
 
-    /// Returns the hash of both messages.
-    pub fn hash<KEH: Default + Clone + FixedOutput + Update>(&self) -> HashOutput<KEH> {
-        let mut context = KEH::default();
-        context.update_iter(self.context.iter());
-
-        let sign = context.clone().chain_iter(self.post_message(Stage::Sign));
-        let verify = context.chain_iter(self.post_message(Stage::Verify));
-
-        HashOutput { sign, verify }
-    }
+    pub fn hash<KEH: Default + Clone + FixedOutput + Update>(&self) -> HashOutput<KEH> { panic!("STUB: not implemented") }
 
     fn post_message(&self, stage: Stage) -> impl Clone + Iterator<Item = &[u8]> {
         let transcript = match (self.role, stage) {
@@ -139,18 +92,11 @@ impl<CS: CipherSuite, KE: Group> Message<'_, CS, KE> {
         self.cache.post_message(transcript, identifier)
     }
 
-    /// Create a [`CachedMessage`], which can be saved in
-    /// [`SignatureProtocol::VerifyState`] and create a [`VerifyMessage`] with
-    /// [`MessageBuilder::build()`].
-    ///
-    /// [`SignatureProtocol::VerifyState`]: super::SignatureProtocol::VerifyState
-    pub fn to_cached(&self) -> CachedMessage<CS, KE> {
-        self.cache.clone()
-    }
+    pub fn to_cached(&self) -> CachedMessage<CS, KE> { panic!("STUB: not implemented") }
 }
 
 impl<CS: CipherSuite, KE: Group> VerifyMessage<'_, CS, KE> {
-    /// Returns the message to be verified.
+    
     pub fn verify_message(&self) -> impl Clone + Iterator<Item = &[u8]> {
         let transcript = match self.role {
             Role::Server => Role::Client,
@@ -199,9 +145,7 @@ pub(super) enum Role {
 }
 
 impl Zeroize for Role {
-    fn zeroize(&mut self) {
-        *self = Self::Server;
-    }
+    fn zeroize(&mut self) { panic!("STUB: not implemented") }
 }
 
 enum Stage {
@@ -209,45 +153,22 @@ enum Stage {
     Verify,
 }
 
-/// Returned by [`Message::hash()`] containing the hash of the message to be
-/// signed and the message to be verified.
 pub struct HashOutput<H> {
-    /// The hash of the message to be signed.
+    
     pub sign: H,
-    /// The hash of the message to be verified.
+    
     pub verify: H,
 }
 
 impl<'a, CS: CipherSuite> MessageBuilder<'a, CS> {
-    /// Creates a [`VerifyMessage`]. [`CachedMessage`] can be created by
-    /// [`Message::to_cached()`] and stored in
-    /// [`SignatureProtocol::VerifyState`].
-    ///
-    /// [`SignatureProtocol::VerifyState`]: super::SignatureProtocol::VerifyState
-    pub fn build<KE: Group>(self, cache: CachedMessage<CS, KE>) -> VerifyMessage<'a, CS, KE> {
-        VerifyMessage {
-            role: self.role,
-            context: self.context.clone(),
-            identifier: self.identifier.clone(),
-            cache,
-        }
-    }
+    
+    pub fn build<KE: Group>(self, cache: CachedMessage<CS, KE>) -> VerifyMessage<'a, CS, KE> { panic!("STUB: not implemented") }
 }
 
 impl<CS: CipherSuite, KE: Group> Deserialize for CachedMessage<CS, KE> {
-    fn deserialize_take(input: &mut &[u8]) -> Result<Self, ProtocolError> {
-        Ok(Self {
-            credential_request: SerializedCredentialRequest::deserialize_take(input)?,
-            ke1_message: Ke1MessageIter::deserialize_take(input)?,
-            credential_response: SerializedCredentialResponse::deserialize_take(input)?,
-            server_nonce: input.take_array("server nonce")?,
-            server_e_pk: input.take_array("serialized server ephemeral key")?,
-            server_mac: input.take_array("server mac")?,
-        })
-    }
+    fn deserialize_take(input: &mut &[u8]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
-/// Length of [`CachedMessage`].
 type CachedMessageLen<CS: CipherSuite, KE: Group> = Sum<
     Sum<
         Sum<
@@ -289,10 +210,10 @@ where
         KE::PkLen,
     >: ArrayLength<u8> + Add<OutputSize<KeHash<CS>>>,
     CachedMessageLen<CS, KE>: ArrayLength<u8>,
-    // Ke1MessageIter
+    
     NonceLen: Add<KE::PkLen>,
     Ke1MessageIterLen<KE>: ArrayLength<u8>,
-    // CredentialResponseParts
+    
     <OprfGroup<CS> as voprf::Group>::ElemLen: Add<NonceLen>,
     Sum<<OprfGroup<CS> as voprf::Group>::ElemLen, NonceLen>:
         ArrayLength<u8> + Add<MaskedResponseLen<CS>>,
@@ -300,13 +221,5 @@ where
 {
     type Len = CachedMessageLen<CS, KE>;
 
-    fn serialize(&self) -> GenericArray<u8, Self::Len> {
-        self.credential_request
-            .serialize()
-            .concat(self.ke1_message.serialize())
-            .concat(self.credential_response.serialize())
-            .concat(self.server_nonce)
-            .concat(self.server_e_pk.clone())
-            .concat(self.server_mac.clone())
-    }
+    fn serialize(&self) -> GenericArray<u8, Self::Len> { panic!("STUB: not implemented") }
 }

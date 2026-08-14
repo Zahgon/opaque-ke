@@ -1,12 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
-
-//! Key Exchange group implementation for Ed25519
 
 use core::iter;
 
@@ -32,7 +23,6 @@ pub use crate::key_exchange::sigma_i::shared::PreHash;
 use crate::key_exchange::sigma_i::{CachedMessage, Message, MessageBuilder};
 use crate::serialization::{SliceExt, UpdateExt};
 
-/// Implementation for Ed25519.
 pub struct Ed25519;
 
 impl Group for Ed25519 {
@@ -41,40 +31,19 @@ impl Group for Ed25519 {
     type Sk = SigningKey;
     type SkLen = U32;
 
-    fn serialize_pk(pk: &Self::Pk) -> GenericArray<u8, Self::PkLen> {
-        pk.compressed.0.into()
-    }
+    fn serialize_pk(pk: &Self::Pk) -> GenericArray<u8, Self::PkLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_pk(bytes: &mut &[u8]) -> Result<Self::Pk, ProtocolError> {
-        let bytes = bytes.take_array("public key")?;
+    fn deserialize_take_pk(bytes: &mut &[u8]) -> Result<Self::Pk, ProtocolError> { panic!("STUB: not implemented") }
 
-        VerifyingKey::from_bytes(bytes.into())
-    }
+    fn random_sk<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Sk { panic!("STUB: not implemented") }
 
-    fn random_sk<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Sk {
-        let mut sk = <[u8; 32]>::default();
-        rng.fill_bytes(&mut sk);
+    fn derive_scalar(seed: GenericArray<u8, Self::SkLen>) -> Result<Self::Sk, InternalError> { panic!("STUB: not implemented") }
 
-        SigningKey::from_bytes(sk)
-    }
+    fn public_key(sk: &Self::Sk) -> Self::Pk { panic!("STUB: not implemented") }
 
-    fn derive_scalar(seed: GenericArray<u8, Self::SkLen>) -> Result<Self::Sk, InternalError> {
-        Ok(SigningKey::from_bytes(seed.into()))
-    }
+    fn serialize_sk(sk: &Self::Sk) -> GenericArray<u8, Self::SkLen> { panic!("STUB: not implemented") }
 
-    fn public_key(sk: &Self::Sk) -> Self::Pk {
-        sk.verifying_key
-    }
-
-    fn serialize_sk(sk: &Self::Sk) -> GenericArray<u8, Self::SkLen> {
-        sk.sk.into()
-    }
-
-    fn deserialize_take_sk(bytes: &mut &[u8]) -> Result<Self::Sk, ProtocolError> {
-        Ok(SigningKey::from_bytes(
-            bytes.take_array("secret key")?.into(),
-        ))
-    }
+    fn deserialize_take_sk(bytes: &mut &[u8]) -> Result<Self::Sk, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 impl PureEddsaImpl for Ed25519 {
@@ -84,33 +53,18 @@ impl PureEddsaImpl for Ed25519 {
     fn sign<CS: CipherSuite, KE: Group>(
         sk: &Self::Sk,
         message: &Message<CS, KE>,
-    ) -> (Self::Signature, CachedMessage<CS, KE>) {
-        (sign(sk, false, message.sign_message()), message.to_cached())
-    }
+    ) -> (Self::Signature, CachedMessage<CS, KE>) { panic!("STUB: not implemented") }
 
-    /// Validates that the signature was created by signing the given message
-    /// with the corresponding private key.
     fn verify<CS: CipherSuite, KE: Group>(
         pk: &Self::Pk,
         message_builder: MessageBuilder<'_, CS>,
         state: CachedMessage<CS, KE>,
         signature: &Self::Signature,
-    ) -> Result<(), ProtocolError> {
-        verify(
-            pk,
-            false,
-            message_builder.build::<KE>(state).verify_message(),
-            signature,
-        )
-    }
+    ) -> Result<(), ProtocolError> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_signature(bytes: &mut &[u8]) -> Result<Self::Signature, ProtocolError> {
-        Signature::deserialize_take(bytes)
-    }
+    fn deserialize_take_signature(bytes: &mut &[u8]) -> Result<Self::Signature, ProtocolError> { panic!("STUB: not implemented") }
 
-    fn serialize_signature(signature: &Self::Signature) -> GenericArray<u8, Self::SignatureLen> {
-        signature.serialize()
-    }
+    fn serialize_signature(signature: &Self::Signature) -> GenericArray<u8, Self::SignatureLen> { panic!("STUB: not implemented") }
 }
 
 impl HashEddsaImpl for Ed25519 {
@@ -121,112 +75,32 @@ impl HashEddsaImpl for Ed25519 {
     fn sign<CS: CipherSuite, KE: Group>(
         sk: &Self::Sk,
         message: &Message<CS, KE>,
-    ) -> (Self::Signature, Self::VerifyState<CS, KE>) {
-        let hash = message.hash::<Sha512>();
+    ) -> (Self::Signature, Self::VerifyState<CS, KE>) { panic!("STUB: not implemented") }
 
-        (
-            sign(sk, true, iter::once(hash.sign.finalize().as_slice())),
-            PreHash(hash.verify.finalize()),
-        )
-    }
-
-    /// Validates that the signature was created by signing the given message
-    /// with the corresponding private key.
     fn verify<CS: CipherSuite, KE: Group>(
         pk: &Self::Pk,
         state: Self::VerifyState<CS, KE>,
         signature: &Self::Signature,
-    ) -> Result<(), ProtocolError> {
-        verify(pk, true, iter::once(state.0.as_slice()), signature)
-    }
+    ) -> Result<(), ProtocolError> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_signature(bytes: &mut &[u8]) -> Result<Self::Signature, ProtocolError> {
-        Signature::deserialize_take(bytes)
-    }
+    fn deserialize_take_signature(bytes: &mut &[u8]) -> Result<Self::Signature, ProtocolError> { panic!("STUB: not implemented") }
 
-    fn serialize_signature(signature: &Self::Signature) -> GenericArray<u8, Self::SignatureLen> {
-        signature.serialize()
-    }
+    fn serialize_signature(signature: &Self::Signature) -> GenericArray<u8, Self::SignatureLen> { panic!("STUB: not implemented") }
 }
 
-// This contains a manual implementation of EdDSA because `ed25519-dalek`
-// doesn't support message streaming. See
-// TODO: remove after https://github.com/dalek-cryptography/curve25519-dalek/pull/556.
 fn sign<'a>(
     sk: &SigningKey,
     pre_hash: bool,
     message: impl Clone + Iterator<Item = &'a [u8]>,
-) -> Signature {
-    let mut h = Sha512::new();
-
-    if pre_hash {
-        h.update(b"SigEd25519 no Ed25519 collisions");
-        h.update([1]); // Ed25519ph
-        h.update([0]);
-    }
-
-    h.update(sk.hash_prefix);
-    h.update_iter(message.clone());
-
-    let r = Scalar::from_hash(h);
-    #[allow(non_snake_case)]
-    let R = EdwardsPoint::mul_base(&r).compress();
-
-    h = Sha512::new();
-
-    if pre_hash {
-        h.update(b"SigEd25519 no Ed25519 collisions");
-        h.update([1]); // Ed25519ph
-        h.update([0]);
-    }
-
-    h.update(R.as_bytes());
-    h.update(sk.verifying_key.compressed.0);
-    h.update_iter(message);
-
-    let k = Scalar::from_hash(h);
-    let s: Scalar = (k * sk.scalar) + r;
-
-    Signature { R, s }
-}
+) -> Signature { panic!("STUB: not implemented") }
 
 fn verify<'a>(
     pk: &VerifyingKey,
     pre_hash: bool,
     message: impl Iterator<Item = &'a [u8]>,
     signature: &Signature,
-) -> Result<(), ProtocolError> {
-    let mut h = Sha512::new();
+) -> Result<(), ProtocolError> { panic!("STUB: not implemented") }
 
-    if pre_hash {
-        h.update(b"SigEd25519 no Ed25519 collisions");
-        h.update([1]); // Ed25519ph
-        h.update([0]);
-    }
-
-    h.update(signature.R.as_bytes());
-    h.update(pk.compressed.as_bytes());
-    h.update_iter(message);
-    let k = Scalar::from_hash(h);
-
-    #[allow(non_snake_case)]
-    let minus_A: EdwardsPoint = -pk.point;
-    #[allow(non_snake_case)]
-    let expected_R =
-        EdwardsPoint::vartime_double_scalar_mul_basepoint(&k, &(minus_A), &signature.s).compress();
-
-    if expected_R == signature.R {
-        Ok(())
-    } else {
-        Err(ProtocolError::InvalidLoginError)
-    }
-}
-
-/// Ed25519 verifying key.
-// `ed25519_dalek::VerifyingKey` doesn't implement `Zeroize`.
-// TODO: remove after https://github.com/dalek-cryptography/curve25519-dalek/pull/747.
-// Required for manual implementation of EdDSA.
-// TODO: remove after https://github.com/dalek-cryptography/curve25519-dalek/pull/556.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
 pub struct VerifyingKey {
     point: EdwardsPoint,
@@ -234,15 +108,7 @@ pub struct VerifyingKey {
 }
 
 impl VerifyingKey {
-    fn from_bytes(bytes: [u8; 32]) -> Result<Self, ProtocolError> {
-        let compressed = CompressedEdwardsY(bytes);
-
-        if let Some(point) = compressed.decompress().filter(|point| !point.is_identity()) {
-            Ok(Self { point, compressed })
-        } else {
-            Err(ProtocolError::SerializationError)
-        }
-    }
+    fn from_bytes(bytes: [u8; 32]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 #[cfg(feature = "serde")]
@@ -250,41 +116,7 @@ impl<'de> serde::Deserialize<'de> for VerifyingKey {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,
-    {
-        use core::fmt::{self, Formatter};
-
-        use serde::de::{Deserialize, Deserializer, Error, SeqAccess, Visitor};
-
-        struct VerifyingKeyVisitor;
-
-        impl<'de> Visitor<'de> for VerifyingKeyVisitor {
-            type Value = VerifyingKey;
-
-            fn expecting(&self, formatter: &mut Formatter) -> fmt::Result {
-                Formatter::write_str(formatter, "tuple struct VerifyingKey")
-            }
-
-            fn visit_newtype_struct<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-            where
-                D: Deserializer<'de>,
-            {
-                let compressed = CompressedEdwardsY::deserialize(deserializer)?;
-                VerifyingKey::from_bytes(compressed.0).map_err(Error::custom)
-            }
-
-            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
-            where
-                A: SeqAccess<'de>,
-            {
-                let compressed: CompressedEdwardsY = seq.next_element()?.ok_or_else(|| {
-                    Error::invalid_length(0, &"tuple struct VerifyingKey with 1 element")
-                })?;
-                VerifyingKey::from_bytes(compressed.0).map_err(Error::custom)
-            }
-        }
-
-        deserializer.deserialize_newtype_struct("VerifyingKey", VerifyingKeyVisitor)
-    }
+    { panic!("STUB: not implemented") }
 }
 
 #[cfg(feature = "serde")]
@@ -292,48 +124,21 @@ impl serde::Serialize for VerifyingKey {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
-    {
-        serializer.serialize_newtype_struct("VerifyingKey", &self.compressed)
-    }
+    { panic!("STUB: not implemented") }
 }
 
-/// Ed25519 signing key.
-// We store the `ExpandedSecret` in memory to avoid computing it on demand and then discarding it
-// again.
 #[derive(Clone, Debug, Eq, PartialEq, ZeroizeOnDrop)]
 pub struct SigningKey {
-    // `ed25519_dalek::SigningKey` doesn't implement `Zeroize`. See
-    // https://github.com/dalek-cryptography/curve25519-dalek/pull/747
-    // Required for manual implementation of EdDSA.
-    // TODO: remove after https://github.com/dalek-cryptography/curve25519-dalek/pull/556.
+    
     sk: SecretKey,
     verifying_key: VerifyingKey,
-    // `ed25519_dalek::ExpandedSecret` doesn't implement traits we need. See
-    // TODO: remove after https://github.com/dalek-cryptography/curve25519-dalek/pull/748 and
-    // https://github.com/dalek-cryptography/curve25519-dalek/pull/747.
+    
     scalar: Scalar,
     hash_prefix: [u8; 32],
 }
 
 impl SigningKey {
-    fn from_bytes(sk: [u8; 32]) -> Self {
-        let ExpandedSecretKey {
-            scalar,
-            hash_prefix,
-        } = ExpandedSecretKey::from(&sk);
-        let point = EdwardsPoint::mul_base(&scalar);
-        let verifying_key = VerifyingKey {
-            point,
-            compressed: point.compress(),
-        };
-
-        SigningKey {
-            sk,
-            verifying_key,
-            scalar,
-            hash_prefix,
-        }
-    }
+    fn from_bytes(sk: [u8; 32]) -> Self { panic!("STUB: not implemented") }
 }
 
 #[cfg(feature = "serde")]
@@ -341,41 +146,7 @@ impl<'de> serde::Deserialize<'de> for SigningKey {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,
-    {
-        use core::fmt::{self, Formatter};
-
-        use serde::de::{Deserialize, Deserializer, Error, SeqAccess, Visitor};
-
-        struct SigningKeyVisitor;
-
-        impl<'de> Visitor<'de> for SigningKeyVisitor {
-            type Value = SigningKey;
-
-            fn expecting(&self, formatter: &mut Formatter) -> fmt::Result {
-                Formatter::write_str(formatter, "tuple struct SigningKey")
-            }
-
-            fn visit_newtype_struct<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-            where
-                D: Deserializer<'de>,
-            {
-                let sk = Scalar::deserialize(deserializer)?;
-                Ok(SigningKey::from_bytes(sk.to_bytes()))
-            }
-
-            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
-            where
-                A: SeqAccess<'de>,
-            {
-                let sk: Scalar = seq.next_element()?.ok_or_else(|| {
-                    Error::invalid_length(0, &"tuple struct SigningKey with 1 element")
-                })?;
-                Ok(SigningKey::from_bytes(sk.to_bytes()))
-            }
-        }
-
-        deserializer.deserialize_newtype_struct("SigningKey", SigningKeyVisitor)
-    }
+    { panic!("STUB: not implemented") }
 }
 
 #[cfg(feature = "serde")]
@@ -383,13 +154,9 @@ impl serde::Serialize for SigningKey {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
-    {
-        serializer.serialize_newtype_struct("SigningKey", &self.sk)
-    }
+    { panic!("STUB: not implemented") }
 }
 
-/// Ed25519 Signature.
-// `ed25519_dalek::Signature` doesn't implement validation with Serde de/serialization.
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[allow(non_snake_case)]
@@ -399,33 +166,16 @@ pub struct Signature {
 }
 
 impl Signature {
-    /// Expects the `R` and `s` components of a Ed25519 signature with no added
-    /// framing.
-    pub fn from_slice(mut bytes: &[u8]) -> Result<Self, ProtocolError> {
-        Self::deserialize_take(&mut bytes)
-    }
+    
+    pub fn from_slice(mut bytes: &[u8]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 
-    fn deserialize_take(bytes: &mut &[u8]) -> Result<Self, ProtocolError> {
-        #[allow(non_snake_case)]
-        let R = CompressedEdwardsY(bytes.take_array("signature R")?.into());
+    fn deserialize_take(bytes: &mut &[u8]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 
-        let s = Scalar::from_canonical_bytes(bytes.take_array("signature s")?.into())
-            .into_option()
-            .ok_or(ProtocolError::SerializationError)?;
-
-        Ok(Self { R, s })
-    }
-
-    fn serialize(&self) -> GenericArray<u8, U64> {
-        GenericArray::from(self.R.0).concat(GenericArray::from(self.s.to_bytes()))
-    }
+    fn serialize(&self) -> GenericArray<u8, U64> { panic!("STUB: not implemented") }
 }
 
 impl Zeroize for Signature {
-    fn zeroize(&mut self) {
-        self.R.0 = [0; 32];
-        self.s = Scalar::default();
-    }
+    fn zeroize(&mut self) { panic!("STUB: not implemented") }
 }
 
 #[cfg(test)]

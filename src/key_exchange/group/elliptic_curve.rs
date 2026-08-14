@@ -1,12 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
-
-//! Implementation for EC curves via [`elliptic_curve`] traits.
 
 use core::fmt::{self, Debug, Formatter};
 
@@ -34,9 +25,7 @@ where
             Repr = GenericArray<u8, <FieldBytesSize<Self> as ModulusSize>::CompressedPointSize>,
         > + ToEncodedPoint<Self>,
 {
-    // We don't use `elliptic_curve::PublicKey` because it stores its internals in a
-    // format ideal for serialization and not computation. This is inconsistent with
-    // our other implementations.
+    
     type Pk = NonIdentity<Self>;
 
     type PkLen = <FieldBytesSize<Self> as ModulusSize>::CompressedPointSize;
@@ -45,48 +34,19 @@ where
 
     type SkLen = FieldBytesSize<Self>;
 
-    fn serialize_pk(pk: &Self::Pk) -> GenericArray<u8, Self::PkLen> {
-        GenericArray::clone_from_slice(pk.0.to_encoded_point(true).as_bytes())
-    }
+    fn serialize_pk(pk: &Self::Pk) -> GenericArray<u8, Self::PkLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_pk(bytes: &mut &[u8]) -> Result<Self::Pk, ProtocolError> {
-        point::NonIdentity::<ProjectivePoint<Self>>::from_bytes(&bytes.take_array("public key")?)
-            .into_option()
-            .map(NonIdentity)
-            .ok_or(ProtocolError::SerializationError)
-    }
+    fn deserialize_take_pk(bytes: &mut &[u8]) -> Result<Self::Pk, ProtocolError> { panic!("STUB: not implemented") }
 
-    fn random_sk<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Sk {
-        SecretKey::<Self>::random(rng)
-    }
+    fn random_sk<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Sk { panic!("STUB: not implemented") }
 
-    fn derive_scalar(seed: GenericArray<u8, Self::SkLen>) -> Result<Self::Sk, InternalError> {
-        voprf::derive_key::<Self>(&seed, &STR_OPAQUE_DERIVE_AUTH_KEY_PAIR, Mode::Oprf)
-            .map(|scalar| {
-                NonZeroScalar::new(scalar).expect("`voprf::derive_key()` returned a zero scalar")
-            })
-            .map(SecretKey::from)
-            .map_err(InternalError::from)
-    }
+    fn derive_scalar(seed: GenericArray<u8, Self::SkLen>) -> Result<Self::Sk, InternalError> { panic!("STUB: not implemented") }
 
-    fn public_key(sk: &Self::Sk) -> Self::Pk {
-        // Non-panicking version in https://github.com/RustCrypto/traits/pull/1833.
-        NonIdentity(
-            point::NonIdentity::new(ProjectivePoint::<Self>::mul_by_generator(
-                &sk.to_nonzero_scalar(),
-            ))
-            .expect("multiplying with a non-zero scalar can never yield the identity element"),
-        )
-    }
+    fn public_key(sk: &Self::Sk) -> Self::Pk { panic!("STUB: not implemented") }
 
-    fn serialize_sk(sk: &Self::Sk) -> GenericArray<u8, Self::SkLen> {
-        sk.to_bytes()
-    }
+    fn serialize_sk(sk: &Self::Sk) -> GenericArray<u8, Self::SkLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_sk(bytes: &mut &[u8]) -> Result<Self::Sk, ProtocolError> {
-        SecretKey::<Self>::from_bytes(&bytes.take_array("secret key")?)
-            .map_err(|_| ProtocolError::SerializationError)
-    }
+    fn deserialize_take_sk(bytes: &mut &[u8]) -> Result<Self::Sk, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 impl<G> DiffieHellman<G> for SecretKey<G>
@@ -100,17 +60,9 @@ where
     fn diffie_hellman(
         &self,
         pk: &NonIdentity<G>,
-    ) -> GenericArray<u8, <FieldBytesSize<G> as ModulusSize>::CompressedPointSize> {
-        GenericArray::clone_from_slice(
-            (pk.0 * self.to_nonzero_scalar())
-                .to_encoded_point(true)
-                .as_bytes(),
-        )
-    }
+    ) -> GenericArray<u8, <FieldBytesSize<G> as ModulusSize>::CompressedPointSize> { panic!("STUB: not implemented") }
 }
 
-/// Wrapper around [`NonIdentity`](point::NonIdentity) to [`Eq`].
-// TODO: remove after https://github.com/RustCrypto/traits/pull/1834.
 #[derive_where(Clone, Copy)]
 #[cfg_attr(
     feature = "serde",
@@ -126,17 +78,11 @@ where
 pub struct NonIdentity<G: CurveArithmetic>(pub point::NonIdentity<ProjectivePoint<G>>);
 
 impl<G: CurveArithmetic> Debug for NonIdentity<G> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("NonIdentity")
-            .field(&self.0.to_point())
-            .finish()
-    }
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result { panic!("STUB: not implemented") }
 }
 
 impl<G: CurveArithmetic> PartialEq for NonIdentity<G> {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.to_point().eq(&other.0.to_point())
-    }
+    fn eq(&self, other: &Self) -> bool { panic!("STUB: not implemented") }
 }
 
 impl<G: CurveArithmetic> Eq for NonIdentity<G> {}

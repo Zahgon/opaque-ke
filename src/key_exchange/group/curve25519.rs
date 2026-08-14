@@ -1,12 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
-
-//! Key Exchange group implementation for Curve25519
 
 pub use curve25519_dalek;
 use curve25519_dalek::montgomery::MontgomeryPoint;
@@ -23,61 +14,33 @@ use crate::errors::{InternalError, ProtocolError};
 use crate::key_exchange::shared::DiffieHellman;
 use crate::serialization::SliceExt;
 
-/// Implementation for Curve25519.
 pub struct Curve25519;
 
-/// The implementation of such a subgroup for Curve25519
 impl Group for Curve25519 {
     type Pk = NonIdentity;
     type PkLen = U32;
     type Sk = Scalar;
     type SkLen = U32;
 
-    fn serialize_pk(pk: &Self::Pk) -> GenericArray<u8, Self::PkLen> {
-        pk.0.to_bytes().into()
-    }
+    fn serialize_pk(pk: &Self::Pk) -> GenericArray<u8, Self::PkLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_pk(bytes: &mut &[u8]) -> Result<Self::Pk, ProtocolError> {
-        bytes
-            .take_array::<U32>("public key")
-            .and_then(|bytes| NonIdentity::from_bytes(bytes.into()))
-    }
+    fn deserialize_take_pk(bytes: &mut &[u8]) -> Result<Self::Pk, ProtocolError> { panic!("STUB: not implemented") }
 
-    fn random_sk<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Sk {
-        // Sample 32 random bytes and then clamp, as described in https://cr.yp.to/ecdh.html
-        let mut scalar_bytes = [0u8; 32];
-        rng.fill_bytes(&mut scalar_bytes);
-        let scalar = scalar::clamp_integer(scalar_bytes);
+    fn random_sk<R: RngCore + CryptoRng>(rng: &mut R) -> Self::Sk { panic!("STUB: not implemented") }
 
-        Scalar(scalar)
-    }
+    fn derive_scalar(seed: GenericArray<u8, Self::SkLen>) -> Result<Self::Sk, InternalError> { panic!("STUB: not implemented") }
 
-    fn derive_scalar(seed: GenericArray<u8, Self::SkLen>) -> Result<Self::Sk, InternalError> {
-        Ok(Scalar(scalar::clamp_integer(seed.into())))
-    }
+    fn public_key(sk: &Self::Sk) -> Self::Pk { panic!("STUB: not implemented") }
 
-    fn public_key(sk: &Self::Sk) -> Self::Pk {
-        NonIdentity(MontgomeryPoint::mul_base_clamped(sk.0))
-    }
+    fn serialize_sk(sk: &Self::Sk) -> GenericArray<u8, Self::SkLen> { panic!("STUB: not implemented") }
 
-    fn serialize_sk(sk: &Self::Sk) -> GenericArray<u8, Self::SkLen> {
-        sk.0.into()
-    }
-
-    fn deserialize_take_sk(bytes: &mut &[u8]) -> Result<Self::Sk, ProtocolError> {
-        bytes
-            .take_array::<U32>("secret key")
-            .and_then(|bytes| Scalar::from_bytes(bytes.into()))
-    }
+    fn deserialize_take_sk(bytes: &mut &[u8]) -> Result<Self::Sk, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 impl DiffieHellman<Curve25519> for Scalar {
-    fn diffie_hellman(&self, pk: &NonIdentity) -> GenericArray<u8, U32> {
-        Curve25519::serialize_pk(&NonIdentity(pk.0.mul_clamped(self.0)))
-    }
+    fn diffie_hellman(&self, pk: &NonIdentity) -> GenericArray<u8, U32> { panic!("STUB: not implemented") }
 }
 
-/// Non-identity point wrapper for [`MontgomeryPoint`].
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct NonIdentity(
@@ -86,32 +49,15 @@ pub struct NonIdentity(
 );
 
 impl NonIdentity {
-    fn from_bytes(bytes: [u8; 32]) -> Result<Self, ProtocolError> {
-        let point = MontgomeryPoint(bytes);
-
-        if point.is_identity() {
-            Err(ProtocolError::SerializationError)
-        } else {
-            Ok(NonIdentity(point))
-        }
-    }
+    fn from_bytes(bytes: [u8; 32]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 #[cfg(feature = "serde")]
 fn serde_deserialize_pk<'de, D>(deserializer: D) -> Result<MontgomeryPoint, D::Error>
 where
     D: serde::Deserializer<'de>,
-{
-    use serde::de::{Deserialize, Error};
+{ panic!("STUB: not implemented") }
 
-    let point = MontgomeryPoint::deserialize(deserializer)?;
-
-    NonIdentity::from_bytes(point.0)
-        .map(|point| point.0)
-        .map_err(Error::custom)
-}
-
-/// Curve25519 scalar.
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[derive(Clone, Debug, Eq, Hash, PartialEq, ZeroizeOnDrop)]
 pub struct Scalar(
@@ -119,28 +65,14 @@ pub struct Scalar(
 );
 
 impl Scalar {
-    fn from_bytes(bytes: [u8; 32]) -> Result<Self, ProtocolError> {
-        let scalar = scalar::clamp_integer(bytes);
-
-        if scalar.ct_eq(&bytes).into() {
-            Ok(Self(scalar))
-        } else {
-            Err(ProtocolError::SerializationError)
-        }
-    }
+    fn from_bytes(bytes: [u8; 32]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 #[cfg(feature = "serde")]
 fn serde_deserialize_sk<'de, D>(deserializer: D) -> Result<[u8; 32], D::Error>
 where
     D: serde::Deserializer<'de>,
-{
-    use serde::de::{Deserialize, Error};
-
-    Scalar::from_bytes(<[u8; 32]>::deserialize(deserializer)?)
-        .map(|scalar| scalar.0)
-        .map_err(D::Error::custom)
-}
+{ panic!("STUB: not implemented") }
 
 #[test]
 fn non_zero_scalar() {

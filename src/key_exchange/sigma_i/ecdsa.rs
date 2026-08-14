@@ -1,13 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
-
-//! ECDSA implementation for [`elliptic_curve`] [`Group`] implementations to
-//! support [`SigmaI`](crate::SigmaI).
 
 use core::marker::PhantomData;
 
@@ -31,10 +21,6 @@ use crate::key_exchange::group::elliptic_curve::NonIdentity;
 pub use crate::key_exchange::sigma_i::shared::PreHash;
 use crate::serialization::SliceExt;
 
-/// ECDSA for [`SigmaI`](crate::SigmaI).
-///
-/// The ["verification state"](Self::VerifyState) is the pre-hash for the
-/// message to be verified.
 pub struct Ecdsa<G, H>(PhantomData<(G, H)>);
 
 impl<G, H> SignatureProtocol for Ecdsa<G, H>
@@ -52,40 +38,22 @@ where
     type SignatureLen = SignatureSize<G>;
     type VerifyState<CS: CipherSuite, KE: Group> = PreHash<H>;
 
-    // We use a manual implementation of `RandomizedPrehashSigner` to use the same
-    // hash for the message as for generating `k`. See
-    // https://github.com/RustCrypto/signatures/issues/949.
     fn sign<'a, R: CryptoRng + RngCore, CS: CipherSuite, KE: Group>(
         sk: &<Self::Group as Group>::Sk,
         rng: &mut R,
         message: &Message<CS, KE>,
-    ) -> (Self::Signature, Self::VerifyState<CS, KE>) {
-        let hash = message.hash::<H>();
-
-        (
-            Signature(sign::<_, G, H>(sk, rng, &hash.sign.finalize_fixed())),
-            PreHash(hash.verify.finalize_fixed()),
-        )
-    }
+    ) -> (Self::Signature, Self::VerifyState<CS, KE>) { panic!("STUB: not implemented") }
 
     fn verify<CS: CipherSuite, KE: Group>(
         pk: &<Self::Group as Group>::Pk,
         _: MessageBuilder<'_, CS>,
         state: Self::VerifyState<CS, KE>,
         signature: &Self::Signature,
-    ) -> Result<(), ProtocolError> {
-        verify(pk, &state.0, &signature.0)
-    }
+    ) -> Result<(), ProtocolError> { panic!("STUB: not implemented") }
 
-    fn serialize_signature(signature: &Self::Signature) -> GenericArray<u8, Self::SignatureLen> {
-        signature.0.to_bytes()
-    }
+    fn serialize_signature(signature: &Self::Signature) -> GenericArray<u8, Self::SignatureLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_signature(bytes: &mut &[u8]) -> Result<Self::Signature, ProtocolError> {
-        ecdsa::Signature::from_bytes(&bytes.take_array("signature")?)
-            .map(Signature)
-            .map_err(|_| ProtocolError::SerializationError)
-    }
+    fn deserialize_take_signature(bytes: &mut &[u8]) -> Result<Self::Signature, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 fn sign<R, C, H>(sk: &SecretKey<C>, rng: &mut R, pre_hash: &[u8]) -> ecdsa::Signature<C>
@@ -94,26 +62,7 @@ where
     C: CurveArithmetic + PrimeCurve,
     SignatureSize<C>: ArrayLength<u8>,
     H: Default + BlockSizeUser + FixedOutputReset<OutputSize = FieldBytesSize<C>> + HashMarker,
-{
-    let repr = sk.to_bytes();
-    let order = C::ORDER.encode_field_bytes();
-    let z =
-        hazmat::bits2field::<C>(pre_hash).expect("hash output can not be shorter than a scalar");
-
-    // This can only fail if the computed `r` or `s` are zero, in which case we just
-    // retry with a new `k`. See https://github.com/RustCrypto/signatures/pull/951.
-    loop {
-        let mut ad = FieldBytes::<C>::default();
-        rng.fill_bytes(&mut ad);
-
-        let k =
-            Scalar::<C>::from_repr(rfc6979::generate_k::<H, _>(&repr, &order, &z, &ad)).unwrap();
-
-        if let Ok((signature, _)) = hazmat::sign_prehashed::<C, _>(&sk.to_nonzero_scalar(), k, &z) {
-            break signature;
-        }
-    }
-}
+{ panic!("STUB: not implemented") }
 
 fn verify<C>(
     pk: &NonIdentity<C>,
@@ -123,15 +72,8 @@ fn verify<C>(
 where
     C: CurveArithmetic + PrimeCurve,
     SignatureSize<C>: ArrayLength<u8>,
-{
-    let z =
-        hazmat::bits2field::<C>(pre_hash).expect("hash output can not be shorter than a scalar");
-    hazmat::verify_prehashed(&pk.0.to_point(), &z, signature)
-        .map_err(|_| ProtocolError::InvalidLoginError)
-}
+{ panic!("STUB: not implemented") }
 
-/// Wrapper around [`ecdsa::Signature`] to implement [`Zeroize`].
-// TODO: remove after https://github.com/RustCrypto/signatures/pull/948.
 #[derive_where(Clone, Debug, Eq, PartialEq)]
 #[cfg_attr(
     feature = "serde",
@@ -146,13 +88,7 @@ impl<G: CurveArithmetic + PrimeCurve> Zeroize for Signature<G>
 where
     SignatureSize<G>: ArrayLength<u8>,
 {
-    fn zeroize(&mut self) {
-        self.0 = ecdsa::Signature::from_scalars(
-            Into::<FieldBytes<G>>::into(Scalar::<G>::ONE),
-            Into::<FieldBytes<G>>::into(Scalar::<G>::ONE),
-        )
-        .expect("failed to create `Signature` with non-zero `Scalar`s");
-    }
+    fn zeroize(&mut self) { panic!("STUB: not implemented") }
 }
 
 #[test]

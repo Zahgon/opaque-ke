@@ -1,12 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
-
-//! A convenience trait for digest bounds used throughout the library
 
 use digest::block_buffer::Eager;
 use digest::core_api::{BlockSizeUser, BufferKindUser, CoreProxy, FixedOutputCore};
@@ -15,7 +6,6 @@ use generic_array::typenum::{IsLess, Le, NonZero, U256};
 
 pub(crate) type OutputSize<H> = <<H as CoreProxy>::Core as OutputSizeUser>::OutputSize;
 
-/// Trait to simplify requirements for [`Hash`].
 pub trait ProxyHash:
     HashMarker + FixedOutputCore + BufferKindUser<BufferKind = Eager> + Default + Clone
 where
@@ -32,9 +22,6 @@ where
 {
 }
 
-/// Trait inheriting the requirements from [`digest::Digest`] for compatibility
-/// with HKDF and HMAC Associated types could be simplified when they are made
-/// as defaults: <https://github.com/rust-lang/rust/issues/29661>
 pub trait Hash:
     Default
     + HashMarker

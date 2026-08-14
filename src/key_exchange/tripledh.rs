@@ -1,12 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
-
-//! An implementation of the Triple Diffie-Hellman key exchange protocol
 
 use core::marker::PhantomData;
 use core::ops::Add;
@@ -36,24 +27,8 @@ use crate::keypair::{PrivateKey, PublicKey};
 use crate::opaque::Identifiers;
 use crate::serialization::SliceExt;
 
-////////////////////////////
-// High-level API Structs //
-// ====================== //
-////////////////////////////
-
-/// The Triple Diffie-Hellman key exchange implementation
-///
-/// # Remote Key
-///
-/// [`ServerLoginBuilder::data()`](crate::ServerLoginBuilder::data()) will
-/// return the client's ephemeral public key.
-///
-/// [`ServerLoginBuilder::build()`](crate::ServerLoginBuilder::build()) expects
-/// a shared secret computed through Diffie-Hellman from the servers private key
-/// and the given public key.
 pub struct TripleDh<G, H>(PhantomData<(G, H)>);
 
-/// The server state produced after the second key exchange message
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
@@ -65,7 +40,6 @@ pub struct Ke2State<H: OutputSizeUser> {
     pub(super) expected_mac: Output<H>,
 }
 
-/// Builder for the second key exchange message
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
@@ -90,7 +64,6 @@ where
     shared_secret_3: GenericArray<u8, G::PkLen>,
 }
 
-/// The second key exchange message
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
@@ -113,7 +86,6 @@ where
     pub(super) mac: Output<H>,
 }
 
-/// The third key exchange message
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
@@ -128,11 +100,6 @@ where
 {
     pub(super) mac: Output<H>,
 }
-
-////////////////////////////////
-// High-level Implementations //
-// ========================== //
-////////////////////////////////
 
 impl<G: Group + 'static, H: Hash> KeyExchange for TripleDh<G, H>
 where
@@ -155,9 +122,7 @@ where
 
     fn generate_ke1<R: RngCore + CryptoRng>(
         rng: &mut R,
-    ) -> Result<GenerateKe1Result<Self>, ProtocolError> {
-        shared::generate_ke1(rng)
-    }
+    ) -> Result<GenerateKe1Result<Self>, ProtocolError> { panic!("STUB: not implemented") }
 
     fn ke2_builder<'a, CS: CipherSuite<KeyExchange = Self>, R: RngCore + CryptoRng>(
         rng: &mut R,
@@ -167,85 +132,22 @@ where
         client_s_pk: PublicKey<G>,
         identifiers: SerializedIdentifiers<'_, KeGroup<CS>>,
         context: SerializedContext<'a>,
-    ) -> Result<Self::KE2Builder<'a, CS>, ProtocolError> {
-        let shared::Ke2BuilderCommon {
-            server_nonce,
-            transcript_hasher,
-            client_e_pk,
-            server_e_pk,
-            shared_secret_1,
-            shared_secret_3,
-        } = shared::ke2_builder_common::<G, H, CS, R>(
-            rng,
-            credential_request,
-            ke1_message,
-            credential_response,
-            client_s_pk,
-            identifiers,
-            context,
-        )?;
-
-        Ok(Ke2Builder {
-            server_nonce,
-            transcript_hasher,
-            client_e_pk,
-            server_e_pk,
-            shared_secret_1,
-            shared_secret_3,
-        })
-    }
+    ) -> Result<Self::KE2Builder<'a, CS>, ProtocolError> { panic!("STUB: not implemented") }
 
     fn ke2_builder_data<'a, CS: 'static + CipherSuite<KeyExchange = Self>>(
         builder: &'a Self::KE2Builder<'_, CS>,
-    ) -> Self::KE2BuilderData<'a, CS> {
-        &builder.client_e_pk
-    }
+    ) -> Self::KE2BuilderData<'a, CS> { panic!("STUB: not implemented") }
 
     fn generate_ke2_input<CS: CipherSuite<KeyExchange = Self>, R: CryptoRng + RngCore>(
         builder: &Self::KE2Builder<'_, CS>,
         _: &mut R,
         server_s_sk: &PrivateKey<G>,
-    ) -> Self::KE2BuilderInput<CS> {
-        server_s_sk.ke_diffie_hellman(&builder.client_e_pk)
-    }
+    ) -> Self::KE2BuilderInput<CS> { panic!("STUB: not implemented") }
 
     fn build_ke2<CS: CipherSuite<KeyExchange = Self>>(
         mut builder: Self::KE2Builder<'_, CS>,
         shared_secret_2: Self::KE2BuilderInput<CS>,
-    ) -> Result<GenerateKe2Result<CS>, ProtocolError> {
-        let transcript_digest = builder.transcript_hasher.clone().finalize();
-        let derived_keys = shared::derive_keys::<H>(
-            [
-                builder.shared_secret_1.as_slice(),
-                &shared_secret_2,
-                &builder.shared_secret_3,
-            ]
-            .into_iter(),
-            &transcript_digest,
-        )?;
-
-        let (mac, expected_mac) = shared::compute_ke2_macs(
-            &mut builder.transcript_hasher,
-            &derived_keys,
-            &transcript_digest,
-        )?;
-
-        Ok(GenerateKe2Result {
-            state: Ke2State {
-                session_key: derived_keys.session_key,
-                expected_mac,
-            },
-            message: Ke2Message {
-                server_nonce: builder.server_nonce,
-                server_e_pk: builder.server_e_pk.clone(),
-                mac,
-            },
-            #[cfg(test)]
-            handshake_secret: derived_keys.handshake_secret,
-            #[cfg(test)]
-            km2: derived_keys.km2,
-        })
-    }
+    ) -> Result<GenerateKe2Result<CS>, ProtocolError> { panic!("STUB: not implemented") }
 
     fn generate_ke3<CS: CipherSuite<KeyExchange = Self>, R: CryptoRng + RngCore>(
         _: &mut R,
@@ -258,63 +160,15 @@ where
         client_s_sk: PrivateKey<G>,
         identifiers: SerializedIdentifiers<'_, KeGroup<CS>>,
         context: SerializedContext<'_>,
-    ) -> Result<GenerateKe3Result<Self>, ProtocolError> {
-        let mut transcript_hasher = shared::transcript(
-            &context,
-            &identifiers,
-            &credential_request,
-            &ke1_message.to_iter(),
-            &credential_response,
-            ke2_message.server_nonce,
-            &ke2_message.server_e_pk.serialize(),
-        );
-
-        let shared_secret_1 = ke1_state
-            .client_e_sk
-            .ke_diffie_hellman(&ke2_message.server_e_pk);
-        let shared_secret_2 = ke1_state.client_e_sk.ke_diffie_hellman(&server_s_pk);
-        let shared_secret_3 = client_s_sk.ke_diffie_hellman(&ke2_message.server_e_pk);
-
-        let (derived_keys, client_mac) = shared::finalize_ke3_transcript(
-            &mut transcript_hasher,
-            [
-                shared_secret_1.as_slice(),
-                shared_secret_2.as_slice(),
-                shared_secret_3.as_slice(),
-            ]
-            .into_iter(),
-            &ke2_message.mac,
-        )?;
-
-        Ok(GenerateKe3Result {
-            session_key: derived_keys.session_key,
-            message: Ke3Message { mac: client_mac },
-            #[cfg(test)]
-            handshake_secret: derived_keys.handshake_secret,
-            #[cfg(test)]
-            km3: derived_keys.km3,
-        })
-    }
+    ) -> Result<GenerateKe3Result<Self>, ProtocolError> { panic!("STUB: not implemented") }
 
     fn finish_ke<CS: CipherSuite>(
         ke2_state: &Self::KE2State<CS>,
         ke3_message: Self::KE3Message,
         _: Identifiers<'_>,
         _: SerializedContext<'_>,
-    ) -> Result<Output<H>, ProtocolError> {
-        CtOption::new(
-            ke2_state.session_key.clone(),
-            ke2_state.expected_mac.ct_eq(&ke3_message.mac),
-        )
-        .into_option()
-        .ok_or(ProtocolError::InvalidLoginError)
-    }
+    ) -> Result<Output<H>, ProtocolError> { panic!("STUB: not implemented") }
 }
-
-////////////////////////////////////////////////
-// Trait Implementations //
-// ========================================== //
-////////////////////////////////////////////////
 
 impl<H: Hash> Deserialize for Ke2State<H>
 where
@@ -322,12 +176,7 @@ where
     <H::Core as BlockSizeUser>::BlockSize: IsLess<U256>,
     Le<<H::Core as BlockSizeUser>::BlockSize, U256>: NonZero,
 {
-    fn deserialize_take(input: &mut &[u8]) -> Result<Self, ProtocolError> {
-        Ok(Self {
-            session_key: input.take_array("session key")?,
-            expected_mac: input.take_array("expected mac")?,
-        })
-    }
+    fn deserialize_take(input: &mut &[u8]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 impl<H: Hash> Serialize for Ke2State<H>
@@ -335,40 +184,22 @@ where
     H::Core: ProxyHash,
     <H::Core as BlockSizeUser>::BlockSize: IsLess<U256>,
     Le<<H::Core as BlockSizeUser>::BlockSize, U256>: NonZero,
-    // Ke2State: Hash + Hash
+    
     OutputSize<H>: Add<OutputSize<H>>,
     Sum<OutputSize<H>, OutputSize<H>>: ArrayLength<u8>,
 {
     type Len = Sum<OutputSize<H>, OutputSize<H>>;
 
-    fn serialize(&self) -> GenericArray<u8, Self::Len> {
-        self.session_key.clone().concat(self.expected_mac.clone())
-    }
+    fn serialize(&self) -> GenericArray<u8, Self::Len> { panic!("STUB: not implemented") }
 }
 
-/// TODO: implement via derive after hash crates get `Zeroize` support in
-/// `digest` v11.
 impl<G: Group, H: Hash> Drop for Ke2Builder<G, H>
 where
     H::Core: ProxyHash,
     <H::Core as BlockSizeUser>::BlockSize: IsLess<U256>,
     Le<<H::Core as BlockSizeUser>::BlockSize, U256>: NonZero,
 {
-    fn drop(&mut self) {
-        let Self {
-            server_nonce,
-            transcript_hasher,
-            client_e_pk: _,
-            server_e_pk: _,
-            shared_secret_1,
-            shared_secret_3,
-        } = self;
-
-        server_nonce.zeroize();
-        transcript_hasher.reset();
-        shared_secret_1.zeroize();
-        shared_secret_3.zeroize();
-    }
+    fn drop(&mut self) { panic!("STUB: not implemented") }
 }
 
 impl<G: Group, H: Hash> ZeroizeOnDrop for Ke2Builder<G, H>
@@ -385,13 +216,7 @@ where
     <H::Core as BlockSizeUser>::BlockSize: IsLess<U256>,
     Le<<H::Core as BlockSizeUser>::BlockSize, U256>: NonZero,
 {
-    fn deserialize_take(input: &mut &[u8]) -> Result<Self, ProtocolError> {
-        Ok(Self {
-            server_nonce: input.take_array("server nonce")?,
-            server_e_pk: PublicKey::deserialize_take(input)?,
-            mac: input.take_array("mac")?,
-        })
-    }
+    fn deserialize_take(input: &mut &[u8]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 impl<H: Hash, G: Group> Serialize for Ke2Message<G, H>
@@ -399,18 +224,14 @@ where
     H::Core: ProxyHash,
     <H::Core as BlockSizeUser>::BlockSize: IsLess<U256>,
     Le<<H::Core as BlockSizeUser>::BlockSize, U256>: NonZero,
-    // Ke2Message: (Nonce + KePk) + Hash
+    
     NonceLen: Add<G::PkLen>,
     Sum<NonceLen, G::PkLen>: ArrayLength<u8> + Add<OutputSize<H>>,
     Sum<Sum<NonceLen, G::PkLen>, OutputSize<H>>: ArrayLength<u8>,
 {
     type Len = Sum<Sum<NonceLen, G::PkLen>, OutputSize<H>>;
 
-    fn serialize(&self) -> GenericArray<u8, Self::Len> {
-        self.server_nonce
-            .concat(self.server_e_pk.serialize())
-            .concat(self.mac.clone())
-    }
+    fn serialize(&self) -> GenericArray<u8, Self::Len> { panic!("STUB: not implemented") }
 }
 
 impl<H: Hash> Deserialize for Ke3Message<H>
@@ -419,11 +240,7 @@ where
     <H::Core as BlockSizeUser>::BlockSize: IsLess<U256>,
     Le<<H::Core as BlockSizeUser>::BlockSize, U256>: NonZero,
 {
-    fn deserialize_take(bytes: &mut &[u8]) -> Result<Self, ProtocolError> {
-        Ok(Self {
-            mac: bytes.take_array("mac")?,
-        })
-    }
+    fn deserialize_take(bytes: &mut &[u8]) -> Result<Self, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 impl<H: Hash> Serialize for Ke3Message<H>
@@ -434,7 +251,5 @@ where
 {
     type Len = OutputSize<H>;
 
-    fn serialize(&self) -> GenericArray<u8, Self::Len> {
-        self.mac.clone()
-    }
+    fn serialize(&self) -> GenericArray<u8, Self::Len> { panic!("STUB: not implemented") }
 }

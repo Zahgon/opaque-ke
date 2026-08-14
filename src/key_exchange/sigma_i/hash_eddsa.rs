@@ -1,13 +1,3 @@
-// Copyright (c) Meta Platforms, Inc. and affiliates.
-//
-// This source code is dual-licensed under either the MIT license found in the
-// LICENSE-MIT file in the root directory of this source tree or the Apache
-// License, Version 2.0 found in the LICENSE-APACHE file in the root directory
-// of this source tree. You may select, at your option, one of the above-listed
-// licenses.
-
-//! HashEdDSA implementation for [`SigmaI`](crate::SigmaI). Currently only
-//! supports [`Ed25519`](crate::Ed25519).
 
 use core::marker::PhantomData;
 
@@ -21,10 +11,6 @@ use crate::ciphersuite::CipherSuite;
 use crate::errors::ProtocolError;
 use crate::key_exchange::group::Group;
 
-/// HashEdDSA for [`SigmaI`](crate::SigmaI).
-///
-/// The ["verification state"](Self::VerifyState) is the pre-hash for the
-/// message to be verified.
 pub struct HashEddsa<G>(PhantomData<G>);
 
 impl<G: HashEddsaImpl> SignatureProtocol for HashEddsa<G> {
@@ -37,26 +23,18 @@ impl<G: HashEddsaImpl> SignatureProtocol for HashEddsa<G> {
         sk: &<Self::Group as Group>::Sk,
         _: &mut R,
         message: &Message<CS, KE>,
-    ) -> (Self::Signature, Self::VerifyState<CS, KE>) {
-        G::sign(sk, message)
-    }
+    ) -> (Self::Signature, Self::VerifyState<CS, KE>) { panic!("STUB: not implemented") }
 
     fn verify<CS: CipherSuite, KE: Group>(
         pk: &<Self::Group as Group>::Pk,
         _: MessageBuilder<'_, CS>,
         state: Self::VerifyState<CS, KE>,
         signature: &Self::Signature,
-    ) -> Result<(), ProtocolError> {
-        G::verify(pk, state, signature)
-    }
+    ) -> Result<(), ProtocolError> { panic!("STUB: not implemented") }
 
-    fn serialize_signature(signature: &Self::Signature) -> GenericArray<u8, Self::SignatureLen> {
-        G::serialize_signature(signature)
-    }
+    fn serialize_signature(signature: &Self::Signature) -> GenericArray<u8, Self::SignatureLen> { panic!("STUB: not implemented") }
 
-    fn deserialize_take_signature(bytes: &mut &[u8]) -> Result<Self::Signature, ProtocolError> {
-        G::deserialize_take_signature(bytes)
-    }
+    fn deserialize_take_signature(bytes: &mut &[u8]) -> Result<Self::Signature, ProtocolError> { panic!("STUB: not implemented") }
 }
 
 pub(in super::super) mod implementation {
